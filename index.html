@@ -79,7 +79,7 @@ footer{margin:34px 0 0;padding:22px 0 36px;border-top:1px solid var(--line);colo
 <section id="secNet"><h2>Présence par réseau</h2><p class="sub">Une ligne par maison et par réseau. « non disponible » : chiffre non lisible publiquement le 30/12/2026.</p><div class="card scroll"><table id="tNet"></table></div></section>
 <section id="secPosts"><h2>Publications relevées</h2><p class="sub" id="pSub"></p>
 <div class="sortbar">Trier : <button data-s="date" class="on">Plus récentes</button><button data-s="int">Plus d'interactions</button><button data-s="vues">Plus de vues</button></div>
-<div class="posts" id="posts"></div></section>
+<div class="posts" id="grid"></div></section>
 <footer id="foot"></footer>
 </main>
 <script>
@@ -95,8 +95,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 function chips(el,items,isOn,click){el.innerHTML="";items.forEach(([v,l,ic])=>{const b=document.createElement("button");b.className="chip"+(isOn(v)?" on":"");b.innerHTML=(ic?`<img src="img/${ic}.svg" alt="">`:"")+esc(l);b.onclick=()=>{click(v);render()};el.appendChild(b)})}
 function toggle(set,v,all){if(set.size===all.length){set.clear();set.add(v)}else if(set.has(v)){set.delete(v);if(!set.size)all.forEach(x=>set.add(x))}else set.add(v)}
 function inPer(p){if(st.per==="all")return true;const j=(TODAY-new Date(p.date))/864e5;return j<=+st.per}
-function posts(){return D.posts.filter(p=>st.mais.has(p.maison)&&inPer(p))}
-function agg(m){const ps=posts().filter(p=>p.maison===m&&!p.epingle);const ok=ps.filter(p=>p.interactions!=null);
+function selPosts(){return D.posts.filter(p=>st.mais.has(p.maison)&&inPer(p))}
+function agg(m){const ps=selPosts().filter(p=>p.maison===m&&!p.epingle);const ok=ps.filter(p=>p.interactions!=null);
  const days=st.per==="all"?null:+st.per;let ps2=ps.map(p=>new Date(p.date)).sort((a,b)=>a-b);
  let span=days||(ps2.length>1?Math.max(1,(ps2[ps2.length-1]-ps2[0])/864e5):null);
  return{n:ps.length,parSem:span&&ps.length?Math.round(ps.length/span*70)/10:null,
@@ -131,11 +131,11 @@ function render(){
  secNet.style.display=R.length?"":"none";
  tNet.innerHTML=`<tr><th>Réseau</th><th>Maison</th><th class="num">Abonnés</th><th>Activité ou note</th><th class="hide-m">État</th><th class="hide-m">Source (30/12/2026)</th></tr>`+
   R.map(r=>`<tr><td><span class="net"><img src="img/${ic[r.reseau]}.svg" alt="">${r.reseau}</span></td><td>${esc(D.maisons[r.maison].nom)}</td><td class="num">${fmt(r.abonnes)}</td><td>${r.activite==="non disponible"?'<span class="na">non disponible</span>':esc(r.activite)}</td><td class="hide-m">${esc(r.statut)}</td><td class="hide-m" style="color:#6B6460;font-size:12.5px">${esc(r.source)}</td></tr>`).join("");
- let P=posts();secPosts.style.display=st.nets.has("Instagram")?"":"none";
+ let P=selPosts();secPosts.style.display=st.nets.has("Instagram")?"":"none";
  const key={date:p=>p.date,int:p=>p.interactions??-1,vues:p=>p.vues??-1}[st.sort];
  P.sort((a,b)=>key(b)>key(a)?1:key(b)<key(a)?-1:0);
  pSub.textContent=`${P.length} publication${P.length>1?"s":""} Instagram lue${P.length>1?"s":""} sans compte, sur la période et les maisons choisies. Chaque carte ouvre la publication d'origine.`;
- posts.innerHTML=P.length?P.map(p=>{const M=D.maisons[p.maison];return `<a class="post" href="${p.url}" target="_blank" rel="noopener"><div class="ph" style="${p.img?`background-image:url(${p.img})`:""}"><span>${p.format}</span>${p.epingle?"<em>Épinglée</em>":(!p.propre?"<em>Avec @"+esc(p.auteur)+"</em>":"")}</div><div class="b"><div class="m"><span class="dot" style="background:${M.couleur}"></span>${esc(M.nom)} · ${p.date.split("-").reverse().join("/")}</div><div class="lg">${esc(p.legende)}</div><div class="st"><span>♥ ${p.likes==null?"masqué":p.likes.toLocaleString("fr-FR")}</span><span>💬 ${p.commentaires.toLocaleString("fr-FR")}</span>${p.vues?`<span>▶ ${p.vues.toLocaleString("fr-FR")}</span>`:""}</div></div></a>`}).join(""):`<div class="empty">Aucune publication relevée pour ce choix. Élargissez la période.</div>`;
+ grid.innerHTML=P.length?P.map(p=>{const M=D.maisons[p.maison];return `<a class="post" href="${p.url}" target="_blank" rel="noopener"><div class="ph" style="${p.img?`background-image:url(${p.img})`:""}"><span>${p.format}</span>${p.epingle?"<em>Épinglée</em>":(!p.propre?"<em>Avec @"+esc(p.auteur)+"</em>":"")}</div><div class="b"><div class="m"><span class="dot" style="background:${M.couleur}"></span>${esc(M.nom)} · ${p.date.split("-").reverse().join("/")}</div><div class="lg">${esc(p.legende)}</div><div class="st"><span>♥ ${p.likes==null?"masqué":p.likes.toLocaleString("fr-FR")}</span><span>💬 ${p.commentaires.toLocaleString("fr-FR")}</span>${p.vues?`<span>▶ ${p.vues.toLocaleString("fr-FR")}</span>`:""}</div></div></a>`}).join(""):`<div class="empty">Aucune publication relevée pour ce choix. Élargissez la période.</div>`;
 }
 document.querySelectorAll(".sortbar button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".sortbar button").forEach(x=>x.classList.remove("on"));b.classList.add("on");st.sort=b.dataset.s;render()});
 reset.onclick=()=>{st={nets:new Set(NETS.map(n=>n[0])),mais:new Set(MKEYS),per:"30",sort:"date"};render()};
